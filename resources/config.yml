@@ -8,7 +8,7 @@
 
 ##### DANGER ZONE #####
 # Do not change this (Only for internal use)!
-config-version: "2.2.4"
+config-version: "2.2.5"
 #######################
 
 ##### COMMAND SETTINGS #####
@@ -28,4 +28,15 @@ content: "Change in config.yml!"
 
 # Set the KygekRulesUI button here:
 button: "Ok"
+
+##### INVENTORY ITEM SETTINGS #####
+# When enabled, give players a rules item in the configured inventory slot on join.
+inventory-item:
+  enabled: true
+  # PocketMine-MP item identifier, for example minecraft:book or minecraft:paper.
+  item: "minecraft:book"
+  # Player inventory slot, from 0 to 35. An occupied slot is left untouched.
+  slot: 8
+  name: "§lServer Rules"
+###################################
 ...

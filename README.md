@@ -27,6 +27,7 @@ An Axolotl-PM plugin that shows your server rules in a form. To open KygekRulesU
 - Use `\n` to break into a new line
 - Change command description to suit your server
 - Supports command aliases
+- Optional inventory item that opens the rules form, with a configurable item type and slot
 - FormAPI plugin is not required
 - Automatic plugin update checker on server startup
 
@@ -35,9 +36,11 @@ An Axolotl-PM plugin that shows your server rules in a form. To open KygekRulesU
 1. Download a release from [GitHub Releases](https://github.com/thebigcrafter/KygekRulesUI/releases). Use an older release only when investigating a compatibility issue.
 2. Put the .phar file to the `plugins` folder.
 3. Restart Axolotl-PM.
-4. Open the `config.yml` file in the `plugin_data/KygekRulesUI` folder to edit the `title`, `content` and `button` (NEVER TOUCH THE `config-version`!).
+4. Open the `config.yml` file in the `plugin_data/KygekRulesUI` folder to edit the form and optional inventory item settings (NEVER TOUCH THE `config-version`!).
 5. Join the server and type `/rules` in the player chat.
 6. Done!
+
+The inventory item is enabled by default. Set `inventory-item.enabled` to `false` to disable it. Choose a PocketMine item identifier in `inventory-item.item` and a player inventory slot from `0` to `35` in `inventory-item.slot`. The plugin leaves occupied slots unchanged.
 
 # 🛠️ Development
 

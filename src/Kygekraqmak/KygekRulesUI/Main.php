@@ -22,6 +22,12 @@ declare(strict_types=1);
 
 namespace Kygekraqmak\KygekRulesUI;
 
+use pocketmine\event\Listener;
+use pocketmine\event\player\PlayerInteractEvent;
+use pocketmine\event\player\PlayerItemUseEvent;
+use pocketmine\event\player\PlayerJoinEvent;
+use pocketmine\item\Item;
+use pocketmine\item\StringToItemParser;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\TextFormat;
@@ -34,10 +40,11 @@ use function is_array;
 use function is_string;
 use function str_replace;
 
-class Main extends PluginBase {
+class Main extends PluginBase implements Listener {
 
 	protected function onEnable() : void {
 		$this->saveDefaultConfig();
+		$this->getServer()->getPluginManager()->registerEvents($this, $this);
 
 		$this->getServer()->getCommandMap()->register("KygekRulesUI", new Commands(
 			$this, $this->getStringConfig("command-desc"),
@@ -45,7 +52,57 @@ class Main extends PluginBase {
 		));
 
 		Hydrogen::checkForUpdates($this);
-		HConfig::verifyConfigVersion($this->getConfig(), "2.2.4");
+		HConfig::verifyConfigVersion($this->getConfig(), "2.2.5");
+	}
+
+	public function onJoin(PlayerJoinEvent $event) : void {
+		if (!$this->getConfig()->getNested("inventory-item.enabled", true)) {
+			return;
+		}
+
+		$item = $this->createRulesItem();
+		if ($item === null) {
+			return;
+		}
+
+		$slot = $this->getConfig()->getNested("inventory-item.slot", 8);
+		if (!is_int($slot) || $slot < 0 || $slot >= $event->getPlayer()->getInventory()->getSize()) {
+			$this->getLogger()->warning("inventory-item.slot must be a valid player inventory slot");
+			return;
+		}
+
+		$inventory = $event->getPlayer()->getInventory();
+		$currentItem = $inventory->getItem($slot);
+		if ($this->isRulesItem($currentItem)) {
+			return;
+		}
+		if (!$currentItem->isNull()) {
+			$this->getLogger()->notice("Could not give the rules item to " . $event->getPlayer()->getName() . " because slot " . $slot . " is occupied");
+			return;
+		}
+
+		$inventory->setItem($slot, $item);
+	}
+
+	public function onInteract(PlayerInteractEvent $event) : void {
+		if ($event->getAction() !== PlayerInteractEvent::RIGHT_CLICK_BLOCK) {
+			return;
+		}
+		if (!$this->isRulesItem($event->getItem())) {
+			return;
+		}
+
+		$event->cancel();
+		$this->kygekRulesUI($event->getPlayer());
+	}
+
+	public function onItemUse(PlayerItemUseEvent $event) : void {
+		if (!$this->isRulesItem($event->getItem())) {
+			return;
+		}
+
+		$event->cancel();
+		$this->kygekRulesUI($event->getPlayer());
 	}
 
 	public function kygekRulesUI(Player $player) : void {
@@ -62,6 +119,35 @@ class Main extends PluginBase {
 		$form->setContent($content);
 		$form->addButton($button);
 		$player->sendForm($form);
+	}
+
+	private function createRulesItem() : ?Item {
+		$type = $this->getConfig()->getNested("inventory-item.item", "minecraft:book");
+		if (!is_string($type)) {
+			$this->getLogger()->warning("inventory-item.item must be an item identifier string");
+			return null;
+		}
+
+		$item = StringToItemParser::getInstance()->parse($type);
+		if ($item === null) {
+			$this->getLogger()->warning("Unknown inventory-item.item identifier: " . $type);
+			return null;
+		}
+
+		$name = $this->getConfig()->getNested("inventory-item.name", "§lServer Rules");
+		if (!is_string($name)) {
+			$name = "§lServer Rules";
+		}
+		$item->setCustomName(TextFormat::colorize($name));
+		$namedTag = $item->getNamedTag();
+		$namedTag->setString("KygekRulesUI", "rules");
+		$item->setNamedTag($namedTag);
+
+		return $item;
+	}
+
+	private function isRulesItem(Item $item) : bool {
+		return $item->getNamedTag()->getString("KygekRulesUI", "") === "rules";
 	}
 
 	private function getStringConfig(string $key) : string {
